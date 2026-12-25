@@ -25,6 +25,10 @@ tag:
 
 # Spring TayBct
 
+::: tip 5 分钟上手
+不想翻长篇文档？直接看 [5 分钟 Quickstart](/code/taybct/3.5.x/get-started/quickstart.html)：创建项目 → `init` → `run` → `verify`。
+:::
+
 ::: danger 重要！重要！
 介于开源需要，本项目已经由组织 [TayBct](https://github.com/taybct) 来维护，原来的部分仓库已经转移到组织 [TayBct](https://github.com/taybct) 的项目下，请移步
 :::

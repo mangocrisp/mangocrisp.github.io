@@ -220,4 +220,4 @@ java.base/java.lang.reflect=ALL-UNNAMED
 配置前端项目来使用，目前可以使用的前端项目有：
 
 - https://turtlewxg.github.io/gx-web-doc/
-- https://8.148.188.198/pureadmin/
+- [vue-pure-admin（spring-taybct 分支）](https://gitee.com/mangocrisp/vue-pure-admin/tree/spring-taybct/)

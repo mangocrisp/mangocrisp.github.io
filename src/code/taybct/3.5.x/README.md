@@ -26,6 +26,10 @@ tag:
 
 # Spring TayBct 3.5.x
 
-此版本文档介绍关于 3.5.x 及以前的版本，最新的项目基于 Spring Boot 3.5.x 开发。
+本文档介绍 Spring TayBct 3.5.x 的使用方式，框架基于 Spring Boot 3.5.x / JDK 21 开发。
+
+::: tip 5 分钟 Quickstart
+[5 分钟 Quickstart](/code/taybct/3.5.x/get-started/quickstart.html)：创建项目（archetype 或源码）→ `python taybct.py init` → `run` → `verify`。
+:::
 
 <Catalog />

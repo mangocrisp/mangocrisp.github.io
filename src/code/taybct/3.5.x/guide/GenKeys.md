@@ -52,6 +52,15 @@ tag:
 
 > [国密算法](https://cn.bing.com/search?q=%E5%9B%BD%E5%AF%86%E7%AE%97%E6%B3%95)
 
+::: tip 证书/密钥轮换（3.5.7+）
+脚手架随附的 `jwt.jks` / `rsa.jks` / `sm2.jks` / `sm3.key` / `sm4.key` 是随 archetype 公开的默认密钥，**不能用于生产**。项目根目录提供 `taybct.py` 后：
+
+- 首次 `python taybct.py init` 会自动调用 `GenKeys#rotate` 生成项目专属密钥（默认有效期 3650 天），用新 `sm4.key` 重新加密配置中的 `ENC(...)` 密文，并把 `sys_user` 全部用户密码重置为默认密码 `123456`（可用 `--default-password` 修改）；已轮换过的项目不会重复重置；
+- `python taybct.py keys status` 查看是否仍为脚手架默认值；`python taybct.py keys rotate` 手动重新轮换；
+- `python taybct.py verify` 会对仍使用默认密钥的项目给出 `[WARN]`；
+- 更完整的说明见项目内 `docs/modifications.md` 的「证书/密钥默认值与轮换说明」。
+:::
+
 对数据加密无非就是用算法来将数据进行打乱，如果用同样的算法来加密的数据最终会是相同或者能直接解密，那就达不到加密效果了，所以需要有密钥来做差异性，这样就算知道了算法，不知道密钥也是不能破解
 
 ## 生成密钥代码示例

@@ -30,6 +30,10 @@ tag:
 
 # 快速开始
 
+::: tip 5 分钟 Quickstart
+第一次接触框架？直接看 [5 分钟 Quickstart](./quickstart.md)，用项目自带的 `taybct.py` 五步跑通本地环境（需 3.5.7+）。
+:::
+
 <VPBanner
   title="基础使用"
   content="这里只讲述如何让项目启动起来，具体的一些使用细节请参照"
@@ -41,11 +45,11 @@ tag:
   ]'
 />
 
-## 后端接 JavaDoc 口文档
+## 后端 JavaDoc 接口文档
 
-<a href="https://8.148.188.198/javadoc/spring-taybct-tools-doc/index.html" target="_blank" >::line-md:link::spring-taybct-tools 接口文档</a>
+<a href="https://mangocrisp.github.io/javadoc/spring-taybct-tools-doc/index.html" target="_blank" >::line-md:link::spring-taybct-tools 接口文档</a>
 
-<a href="https://8.148.188.198/javadoc/spring-taybct-doc/index.html" target="_blank" >::line-md:link::spring-taybct 接口文档</a>
+<a href="https://mangocrisp.github.io/javadoc/spring-taybct-cloud-doc/index.html" target="_blank" >::line-md:link::spring-taybct-cloud 接口文档</a>
 
 ## 前端框架集成
 

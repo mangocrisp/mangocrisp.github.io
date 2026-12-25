@@ -18,8 +18,8 @@ projects:
     desc: 个人博客（GitHub Pages）
     link: https://mangocrisp.github.io/
   - icon: /logo.svg
-    name: 个人博客
-    desc: 个人博客（.top 域名）
-    link: https://8.148.188.198/
+    name: Spring TayBct 文档
+    desc: 框架文档与发布日志
+    link: https://mangocrisp.github.io/code/taybct/
 #footer: 自定义你的页脚文字
 ---

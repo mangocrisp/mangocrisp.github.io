@@ -164,7 +164,7 @@ spring:
 
 ### 4. 演示
 
-[流程引擎](https://8.148.188.198/pureadmin/#/lf/design)（首次加载需要下载资源有点慢，需要耐心等待加载 😓）
+流程引擎（界面见前端示例 [vue-pure-admin（spring-taybct 分支）](https://gitee.com/mangocrisp/vue-pure-admin/tree/spring-taybct/)，首次加载需要下载前端资源，请耐心等待）
 
 ::: tip
 演示使用到的表单设计器是 [FcDesigner](https://view.form-create.com/) 和 [FormCreate](https://www.form-create.com/v3/)
