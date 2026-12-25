@@ -294,7 +294,7 @@ Jar 包参数：
 ::: info 参数配置优先级
 如果是微服务架构，或者是使用了配置中心(Ncos)配置参数，参数配置的优先级如下：
 
-nacos > 启动参数 > application.yml > bootstrap.yml > @Value(${key=value})
+nacos > 启动参数 > application.yml > @Value(${key=value})
 :::
 
 ## Docker 镜像

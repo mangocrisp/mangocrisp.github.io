@@ -58,7 +58,7 @@ tag:
     |-- application-dev.yml
     |-- application-prod.yml
     |-- application-test.yml
-    `-- bootstrap.yml
+    `-- application.yml
 ```
 
 ::: details application-dev.yml
@@ -106,7 +106,7 @@ dubbo:
 ```
 :::
 
-::: details bootstrap.yml
+::: details application.yml
 ```yaml
 spring:
   profiles:
@@ -115,5 +115,5 @@ spring:
 :::
 
 ::: tip
-这样就是可以在 `bootstrap.yml`、`application.yml`、`application.porperties` 等配置文件里面来设置是使用什么环境了，也可以在启动的时候在启动参数里面设置：`--spring.profiles.active=test`
+这样就是可以在 `application.yml`、`application.properties` 等配置文件里面来设置是使用什么环境了，也可以在启动的时候在启动参数里面设置：`--spring.profiles.active=test`
 :::

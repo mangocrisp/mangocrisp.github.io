@@ -684,9 +684,19 @@ taybct:
 
 ### 简单配置
    
-::: details bootstrap.yml
+::: details application.yml
 
 ```yaml
+scheduled-log-centralized:
+  enabled: true
+  module: ALL
+logging:
+  level:
+    io.github.taybct.tool.core.aop: debug
+springdoc:
+  info:
+    title: "系统模块"
+# Spring
 spring:
   main:
     #springCloud 的2.1.0以上版本的，将不再默认支持 FeignClient 的name属性 的相同名字。
@@ -697,6 +707,22 @@ spring:
     name: module-system
   profiles:
     active: dev
+  config:
+    # 导入配置
+    # optional: 可选，如果不设置这个在拉取nacos配置异常时会快速失败，会导致 spring 容器启动失败
+    # group: 指定 group 覆盖默认 group
+    # refreshEnabled: 是否开启动态刷新
+    import:
+      - optional:nacos:${spring.application.name}.yml?group=${spring.cloud.nacos.config.group}&refreshEnabled=true # 同应用名配置
+      - optional:nacos:taybct.yml?group=${spring.cloud.nacos.config.group}&refreshEnabled=true # 基本配置
+      - optional:nacos:taybct-global-exception.yml?group=${spring.cloud.nacos.config.group}&refreshEnabled=true # 全局异常配置
+      - optional:nacos:taybct-swagger.yml?group=${spring.cloud.nacos.config.group}&refreshEnabled=true # swagger 配置
+      - optional:nacos:taybct-redis.yml?group=${spring.cloud.nacos.config.group}&refreshEnabled=true # redis 配置
+      - optional:nacos:taybct-mq.yml?group=${spring.cloud.nacos.config.group}&refreshEnabled=true # rabbit mq 配置
+      - optional:nacos:taybct-datasource.yml?group=${spring.cloud.nacos.config.group}&refreshEnabled=true # 数据源
+      - optional:nacos:taybct-mybatis.yml?group=${spring.cloud.nacos.config.group}&refreshEnabled=true # mybatis-plus 配置
+      - optional:nacos:taybct-dubbo.yml?group=${spring.cloud.nacos.config.group}&refreshEnabled=true # dubbo 配置
+      - optional:nacos:taybct-data-scope.yml?group=${spring.cloud.nacos.config.group}&refreshEnabled=true # dubbo 配置
   cloud:
     # 使用 nacos 注册发现和配置
     nacos:
@@ -706,56 +732,83 @@ spring:
         # 服务注册地址
         server-addr: 127.0.0.1:8848
         # 命名空间
-        namespace: taybct-3-2-x
+        namespace: taybct-3-5-x
         # 配置分组
         group: ${spring.profiles.active}
       config:
         # 服务注册地址
         server-addr: 127.0.0.1:8848
         # 命名空间
-        namespace: taybct-3-2-x
+        namespace: taybct-3-5-x
         # 配置分组
         group: ${spring.profiles.active}
         # 配置文件格式
         file-extension: yml
-        # 共享配置
-        shared-configs:
-          - data-id: ${taybct.config-prefix}.${spring.cloud.nacos.config.file-extension}      # 基本配置
-            group: ${spring.cloud.nacos.config.group}
-            refresh: true
-          - data-id: ${taybct.config-prefix}-global-exception.${spring.cloud.nacos.config.file-extension}     # 全局异常配置
-            group: ${spring.cloud.nacos.config.group}
-            refresh: true
-          - data-id: ${taybct.config-prefix}-swagger.${spring.cloud.nacos.config.file-extension}     # swagger 配置
-            group: ${spring.cloud.nacos.config.group}
-            refresh: true
-          - data-id: ${taybct.config-prefix}-redis.${spring.cloud.nacos.config.file-extension}      # redis 缓存
-            group: ${spring.cloud.nacos.config.group}
-            refresh: true
-          - data-id: ${taybct.config-prefix}-datasource.${spring.cloud.nacos.config.file-extension}      # 数据源
-            group: ${spring.cloud.nacos.config.group}
-            refresh: true
-          - data-id: ${taybct.config-prefix}-mybatis.${spring.cloud.nacos.config.file-extension}     # mybatis-plus 配置
-            group: ${spring.cloud.nacos.config.group}
-            refresh: true
-          - data-id: ${taybct.config-prefix}-mq.${spring.cloud.nacos.config.file-extension}     # rabbit mq 配置
-            group: ${spring.cloud.nacos.config.group}
-            refresh: true
-          - data-id: ${taybct.config-prefix}-dubbo.${spring.cloud.nacos.config.file-extension}     # dubbo 配置
-            group: ${spring.cloud.nacos.config.group}
-            refresh: true
-          - data-id: ${taybct.config-prefix}-data-scope.${spring.cloud.nacos.config.file-extension}     # data-scope 配置
-            group: ${spring.cloud.nacos.config.group}
-            refresh: true
 taybct:
-  config-prefix: taybct
+  tenant:
+    tenant-tables:
+      - sys_role
+      - sys_dept
+  rsa:
+    # resources 目录下的证书
+    resource: rsa.jks
+    # 生成证书的时候配置的 alias
+    alias: rsa
+    # 生成证书的时候配置的 密码
+    password: taybct
+    type:
+      LIMITED:
+        resource: limited.jks
+        alias: limited
+        password: limited
+        expire-check: true
+  scheduled:
+    pool-size: 20
+    await-termination-seconds: 60
+    thread-name-prefix: "Scheduler-"
+    wait-for-tasks-to-complete-on-shutdown: true
+    packages-to-scan:
+      - io.github.taybct.**.task.job
+    tasks:
+      clearDirtyData:
+        task-key: clearDirtyData
+        cron: 0 0/1 * * * ?
+        description: "清理权限脏数据"
+        auto-start: 1
+        sort: 0
+        params:
+          "tenantId": "000000"
+      clearExpires:
+        task-key: clearExpires
+        cron: 0 0/1 * * * ?
+        description: "清理登录超时用户"
+        auto-start: 1
+        sort: 1
+        params:
+          "tenantId": "000000"
+      iniPermissionConfig:
+        task-key: iniPermissionConfig
+        cron: 0 0/1 * * * ?
+        description: "初始化权限配置"
+        auto-start: 1
+        sort: 2
+        params:
+          "tenantId": "000000"
+      iniParams:
+        task-key: iniParams
+        cron: 0 0/1 * * * ?
+        description: "初始化参数配置"
+        auto-start: 1
+        sort: 0
+        params:
+          "tenantId": "000000"
 ```
 
 :::
 
 ::: tip 版本兼容性
 
-3.5.x 以后的版本需要修改为：
+3.5.x 起改为通过 `spring.config.import` 导入 Nacos 配置（旧版为 `shared-configs`）：
 
 ```yaml
 spring:

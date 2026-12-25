@@ -48,12 +48,12 @@ tag:
 
 单体架构的配置就比较直接，全都放在了`run/src/main/resources/`目录下了
 
-::: details bootstrap.yml
+::: details application.yml
 
 ```yaml
 # 应用版本号
 application:
-  version: 3.2.0-alpha.1
+  version: 3.5.7
 #服务器配置
 server:
   undertow:
@@ -68,14 +68,17 @@ server:
     direct-buffers: true
   compression:
     # 是否开启压缩 开了全局就不要开fegin的压缩请求 互斥
-    enabled: true
+    enabled: false
     # 配置支持压缩的 MIME TYPE
     mime-types: text/html,text/xml,text/plain,application/xml,application/json
-  port: 9102
   servlet:
     context-path: /
 # Spring
 spring:
+  threads:
+    virtual:
+      # Spring Boot 会自动检测到 JDK 21+ 将应用中所有的异步任务（@Async）和定时任务（@Scheduled）切换到使用虚拟线程执行
+      enabled: true
   main:
     #springCloud 的2.1.0以上版本的，将不再默认支持 FeignClient 的name属性 的相同名字。
     #即 ：多个接口上的@FeignClient(“相同服务名”)会报错，overriding is disabled(覆盖 是 禁止的/关闭的)。
@@ -107,36 +110,52 @@ spring:
 logging:
   file:
     name: logs/${spring.application.name}/info.log
-#  level:
-#    io.github.mangocrisp.spring.taybct.auth: DEBUG
-#    org.springframework.security: DEBUG
-#    org.springframework.jdbc.core: DEBUG
+  level:
+    root: error
+    io.github.taybct.module.system.task.job: debug
+#    io.github.taybct.module.scheduling.mapper: debug
+#    io.github.taybct.tool.core: debug
+#    io.github.taybct.module.lf.mapper: debug # mybatis sql
+#    io.github.taybct.api.system.mapper: debug # mybatis sql
+#    io.github.taybct.module.od.mapper: debug # mybatis sql
+#    io.github.taybct.auth: DEBUG # oauth2
+#    org.springframework.security: DEBUG # oauth2
+#    org.springframework.jdbc.core: DEBUG # oauth2
 ```
 
 :::
 
-通过`bootstrap.yml`里面`spring.profiles.include`来加入其他的相关的配置
+通过`application.yml`里面`spring.profiles.include`来加入其他的相关的配置
 
 ::: info spring.profiles.include
-加载 `bootstrap.yml`或者`application.yml`同级目录下的`application-xxx.yml`里面的配置,`xxx`就是配置在`spring.profiles.include`里面的数组里面的每个值，例如 `redis` 就是`application-redis.yml`
+加载 `application.yml` 同级目录下的 `application-xxx.yml` 里面的配置，`xxx` 就是配置在 `spring.profiles.include` 里面的数组里面的每个值，例如 `redis` 就是 `application-redis.yml`
 :::
 
-[application.yml 和 bootstrap.yml的区别](https://cn.bing.com/search?pglt=169&q=bootstrap.yml+%E5%92%8C+application.yml+%E7%9A%84%E5%8C%BA%E5%88%AB&cvid=e8b9c58a997c4a2c9ff8327806dd6f58&gs_lcrp=EgZjaHJvbWUqBggAEAAYQDIGCAAQABhAMgYIARAAGEAyBggCEAAYQDIGCAMQABhAMgYIBBAAGEAyBggFEAAYQNIBBzM4N2owajGoAgCwAgA&FORM=ANNTA1&adppc=EdgeStart&PC=CNNDDB)
+::: tip 版本说明
+
+3.5.7 起 single 各模块统一使用 `application.yml`，不再使用 `bootstrap.yml`（新版 Spring Cloud Alibaba 不再支持 bootstrap 配置加载）。
+:::
 
 ## Cloud
 
 微服务的配置，使用的是 [Nacos](../get-started/environments.html#nacos-cloud-必须) 作为配置中心，所以你需要先将环境准备好
 
-### 配置本地的`bootstrap.yml`
+### 配置本地的`application.yml`
 
 本地配置的一般是不会做修改的固定配置
 
-::: details 示例 module-system 的 bootstrap.yml
+::: details 示例 module-system 的 application.yml
 
 ```yaml
-# 服务器配置
-server:
-  port: 8101
+scheduled-log-centralized:
+  enabled: true
+  module: ALL
+logging:
+  level:
+    io.github.taybct.tool.core.aop: debug
+springdoc:
+  info:
+    title: "系统模块"
 # Spring
 spring:
   main:
@@ -148,6 +167,22 @@ spring:
     name: module-system
   profiles:
     active: dev
+  config:
+    # 导入配置
+    # optional: 可选，如果不设置这个在拉取nacos配置异常时会快速失败，会导致 spring 容器启动失败
+    # group: 指定 group 覆盖默认 group
+    # refreshEnabled: 是否开启动态刷新
+    import:
+      - optional:nacos:${spring.application.name}.yml?group=${spring.cloud.nacos.config.group}&refreshEnabled=true # 同应用名配置
+      - optional:nacos:taybct.yml?group=${spring.cloud.nacos.config.group}&refreshEnabled=true # 基本配置
+      - optional:nacos:taybct-global-exception.yml?group=${spring.cloud.nacos.config.group}&refreshEnabled=true # 全局异常配置
+      - optional:nacos:taybct-swagger.yml?group=${spring.cloud.nacos.config.group}&refreshEnabled=true # swagger 配置
+      - optional:nacos:taybct-redis.yml?group=${spring.cloud.nacos.config.group}&refreshEnabled=true # redis 配置
+      - optional:nacos:taybct-mq.yml?group=${spring.cloud.nacos.config.group}&refreshEnabled=true # rabbit mq 配置
+      - optional:nacos:taybct-datasource.yml?group=${spring.cloud.nacos.config.group}&refreshEnabled=true # 数据源
+      - optional:nacos:taybct-mybatis.yml?group=${spring.cloud.nacos.config.group}&refreshEnabled=true # mybatis-plus 配置
+      - optional:nacos:taybct-dubbo.yml?group=${spring.cloud.nacos.config.group}&refreshEnabled=true # dubbo 配置
+      - optional:nacos:taybct-data-scope.yml?group=${spring.cloud.nacos.config.group}&refreshEnabled=true # dubbo 配置
   cloud:
     # 使用 nacos 注册发现和配置
     nacos:
@@ -157,49 +192,19 @@ spring:
         # 服务注册地址
         server-addr: 127.0.0.1:8848
         # 命名空间
-        namespace: taybct-3-2-x
+        namespace: taybct-3-5-x
         # 配置分组
         group: ${spring.profiles.active}
       config:
         # 服务注册地址
         server-addr: 127.0.0.1:8848
         # 命名空间
-        namespace: taybct-3-2-x
+        namespace: taybct-3-5-x
         # 配置分组
         group: ${spring.profiles.active}
         # 配置文件格式
         file-extension: yml
-        # 共享配置
-        shared-configs:
-          - data-id: ${taybct.config-prefix}.${spring.cloud.nacos.config.file-extension}      # 基本配置
-            group: ${spring.cloud.nacos.config.group}
-            refresh: true
-          - data-id: ${taybct.config-prefix}-global-exception.${spring.cloud.nacos.config.file-extension}     # 全局异常配置
-            group: ${spring.cloud.nacos.config.group}
-            refresh: true
-          - data-id: ${taybct.config-prefix}-swagger.${spring.cloud.nacos.config.file-extension}     # swagger 配置
-            group: ${spring.cloud.nacos.config.group}
-            refresh: true
-          - data-id: ${taybct.config-prefix}-redis.${spring.cloud.nacos.config.file-extension}      # redis 缓存
-            group: ${spring.cloud.nacos.config.group}
-            refresh: true
-          - data-id: ${taybct.config-prefix}-datasource.${spring.cloud.nacos.config.file-extension}      # 数据源
-            group: ${spring.cloud.nacos.config.group}
-            refresh: true
-          - data-id: ${taybct.config-prefix}-mybatis.${spring.cloud.nacos.config.file-extension}     # mybatis-plus 配置
-            group: ${spring.cloud.nacos.config.group}
-            refresh: true
-          - data-id: ${taybct.config-prefix}-mq.${spring.cloud.nacos.config.file-extension}     # rabbit mq 配置
-            group: ${spring.cloud.nacos.config.group}
-            refresh: true
-          - data-id: ${taybct.config-prefix}-dubbo.${spring.cloud.nacos.config.file-extension}     # dubbo 配置
-            group: ${spring.cloud.nacos.config.group}
-            refresh: true
-          - data-id: ${taybct.config-prefix}-data-scope.${spring.cloud.nacos.config.file-extension}     # data-scope 配置
-            group: ${spring.cloud.nacos.config.group}
-            refresh: true
 taybct:
-  config-prefix: taybct
   tenant:
     tenant-tables:
       - sys_role
@@ -222,6 +227,8 @@ taybct:
     await-termination-seconds: 60
     thread-name-prefix: "Scheduler-"
     wait-for-tasks-to-complete-on-shutdown: true
+    packages-to-scan:
+      - io.github.taybct.**.task.job
     tasks:
       clearDirtyData:
         task-key: clearDirtyData
@@ -229,31 +236,39 @@ taybct:
         description: "清理权限脏数据"
         auto-start: 1
         sort: 0
+        params:
+          "tenantId": "000000"
       clearExpires:
         task-key: clearExpires
         cron: 0 0/1 * * * ?
         description: "清理登录超时用户"
         auto-start: 1
         sort: 1
+        params:
+          "tenantId": "000000"
       iniPermissionConfig:
         task-key: iniPermissionConfig
         cron: 0 0/1 * * * ?
         description: "初始化权限配置"
         auto-start: 1
         sort: 2
+        params:
+          "tenantId": "000000"
       iniParams:
         task-key: iniParams
         cron: 0 0/1 * * * ?
         description: "初始化参数配置"
         auto-start: 1
         sort: 0
+        params:
+          "tenantId": "000000"
 ```
 
 :::
 
 ::: tip 版本兼容性
 
-3.5.x 以后的版本需要修改为：
+3.5.x 起改为通过 `spring.config.import` 导入 Nacos 配置（旧版为 `shared-configs`）：
 
 ```yaml
 spring:
@@ -289,7 +304,7 @@ spring:
 
 #### 3. 引入配置到项目
 
-在本地的`bootstrap.yml`里面配置
+在本地的`application.yml`里面配置
 
 ``` yaml
 spring:
@@ -304,7 +319,7 @@ spring:
 
 ::: tip 版本兼容性
 
-3.5.x 以后的版本需要修改为：
+3.5.x 起改为通过 `spring.config.import` 导入 Nacos 配置（旧版为 `shared-configs`）：
 
 ```yaml
 spring:

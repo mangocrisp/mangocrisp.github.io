@@ -134,7 +134,7 @@ public class GenKeys {
 
 ```bash
 .
-|-- bootstrap.yml
+|-- application.yml
 |-- jwt.jks
 |-- rsa.jks
 |-- sm2.jks
