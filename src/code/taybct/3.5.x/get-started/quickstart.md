@@ -188,14 +188,52 @@ python taybct.py verify
 5. `docker-compose.yml` 与兼容矩阵的中间件 / 端口一致；
 6. 证书密钥已不是脚手架默认值。
 
-## 6. 停止与清理
+## 6. 日常维护：排障 / 升级 / 交付
+
+跑通之后，`taybct.py` 还提供三个后续环节的命令，均支持 `--json` 输出机器可读结果（schema 分别为 `taybct-doctor/1`、`taybct-upgrade/1`、`taybct-handover/1`），退出码 `0` 表示通过。
+
+### doctor：只读体检与排障
+
+```bash
+python taybct.py doctor            # 逐项输出 [PASS/WARN/FAIL/SKIP] 与修复建议
+python taybct.py doctor --deep     # 额外探测运行中的 Nacos / PostgreSQL / Redis 连通性
+python taybct.py doctor --strict   # 把 WARN 也视为失败（退出码 1）
+```
+
+检查项覆盖：`spec/` 规约文件、Maven 与 Gradle 版本一致、同包同名类覆盖、`docker-compose.yml` 与兼容矩阵一致、证书密钥是否已轮换、`.taybct` 状态文件与残留的 `run` 进程、Docker / JDK 基线 / 构建工具、中间件容器状态、宿主机端口占用（中间件端口由 `init` 自动重映射，应用入口端口需自行释放）。
+
+**只读，不会改动任何文件**；启动失败、执行 `init` 之前或提交前想确认环境时都可以先跑一次。与 `verify` 的区别：`verify` 是提交前门禁，`doctor` 回答“现在哪里有问题、应该怎么修”。
+
+### upgrade：升级框架版本
+
+```bash
+python taybct.py upgrade --to 3.5.8 --dry-run   # 只预览文件改动与迁移项，不写盘
+python taybct.py upgrade --to 3.5.8             # 应用修改
+```
+
+- 仅支持**当前版本线内**升级（如 `3.5.x`），跨线（如 `3.5.7 → 3.6.0`）会拒绝并提示按迁移文档手工升级；当前已是目标版本会提示无需升级；降级需加 `--force`。
+- 同步更新 `pom.xml` 的 `spring-taybct-tools.version`、`gradle.properties` 的 `taybct-project.spring-taybct-tools.version`，以及 `spec/framework-spec.json`、`spec/compatibility-matrix.yaml`、`spec/changelog.json` 的版本元数据。
+- 输出 `(from, to]` 区间每个版本的 `changes`、`migrations`、`manualConfirm`、`handover` 注意项；区间内存在 `breaking` 变更时，真正应用必须加 `--force`。
+- 应用前自动把被修改的文件备份到 `.taybct/backup/`（`--no-backup` 可关闭），应用后自动运行 `check-version-sync.py`。
+- 若本地 `spec/changelog.json` 缺少目标版本条目，会给出警告；请先从目标版本仓库同步该文件，才能拿到完整的迁移说明。
+
+### handover：生成交付说明
+
+```bash
+python taybct.py handover                  # 在项目根目录生成 HANDOVER.md
+python taybct.py handover --zip            # 同时打包报告与 handover.json 到 .taybct/handover/
+```
+
+报告按项目当前实际状态生成，包含项目与 Git 概览、框架版本与基线、中间件端口、模块与入口端口、常用命令、证书密钥轮换状态（**不含任何密钥、口令或指纹明文**）、门禁校验结果、当前版本交付注意项、已知限制与文档链接。目标报告或压缩包已存在时需加 `--force` 覆盖，或用 `--output` / `--zip-output` 指定其他路径。
+
+## 7. 停止与清理
 
 ```bash
 python taybct.py run --stop       # 停止后端进程
 docker compose down               # 停止中间件容器（数据卷保留；加 -v 连数据一起删除）
 ```
 
-## 7. 接入前端（可选）
+## 8. 接入前端（可选）
 
 后端是纯接口服务，前端可以任选其一：
 
@@ -211,6 +249,9 @@ docker compose down               # 停止中间件容器（数据卷保留；�
 | `python taybct.py run` | 构建并后台启动（cloud 默认 4 个核心模块；`--modules` 可选子集） |
 | `python taybct.py run --stop` | 停止由 `run` 启动的进程 |
 | `python taybct.py verify` | 提交前门禁校验（6 项） |
+| `python taybct.py doctor` | 只读体检并给出修复建议（`--deep` 探测连通性、`--strict` 把 WARN 视为失败） |
+| `python taybct.py upgrade --to 3.5.8 --dry-run` | 升级框架版本预演（去掉 `--dry-run` 应用，修改前备份到 `.taybct/backup/`） |
+| `python taybct.py handover` | 生成不含密钥明文的交付说明 `HANDOVER.md`（`--zip` 同时打包） |
 | `python taybct.py keys status` | 查看证书/密钥是否仍为脚手架默认值 |
 | `python taybct.py keys rotate` | 重新生成项目专属密钥并重置 `sys_user` 密码 |
 | `python taybct.py images save` / `images load` | 导出 / 导入离线中间件镜像 tar（`.taybct/images/`） |
@@ -224,6 +265,7 @@ docker compose down               # 停止中间件容器（数据卷保留；�
 | 镜像拉取很慢或超时 | `python taybct.py init --registry docker.m.daocloud.io`；或 `images save` / `images load` 走离线包，再 `init --no-pull` |
 | 首次 `init` 很慢 | 第一次要构建测试代码生成密钥（约 1 分钟）并拉取中间件镜像，之后会复用缓存 |
 | 想跳过初始化 | 已有环境时可用 `--skip-nacos`（cloud）、`--skip-db`；`--keep-keys` 仅本机临时调试（`verify` 会警告） |
+| 不确定哪里出了问题 | 先跑 `python taybct.py doctor`（只读），按输出的 `FAIL` / `WARN` 与建议逐项处理 |
 
 更多细节：
 
